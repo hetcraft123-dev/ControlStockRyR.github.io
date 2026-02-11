@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>R&R Importaciones - Control de Stock</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📦</text></svg>">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0c0d11;--bg2:#14151c;--bg3:#1b1d26;--bgi:#23252f;--gold:#c8a84e;--goldL:#e0c96a;--goldD:rgba(200,168,78,.10);--goldB:rgba(200,168,78,.06);--t:#e8e8ef;--t2:#8b8ea0;--t3:#555770;--brd:#272937;--red:#e85d5d;--redD:rgba(232,93,93,.08);--green:#3dd497;--greenD:rgba(61,212,151,.08);--blue:#5b9cff;--blueD:rgba(91,156,255,.08);--orange:#f0a040;--orangeD:rgba(240,160,64,.08)}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--t);min-height:100vh}
+::selection{background:var(--gold);color:#000}
+::-webkit-scrollbar{width:6px}::-webkit-scrollbar-track{background:var(--bg)}::-webkit-scrollbar-thumb{background:var(--brd);border-radius:3px}
+
+.hdr{background:var(--bg2);border-bottom:1px solid var(--brd);padding:12px 28px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100}
+.hdr-l{display:flex;align-items:center;gap:14px}
+.hdr-icon{width:38px;height:38px;background:var(--gold);border-radius:9px;display:flex;align-items:center;justify-content:center;font-family:'Plus Jakarta Sans',sans-serif;font-weight:900;font-size:18px;color:#0c0d11}
+.hdr-t{font-family:'Plus Jakarta Sans',sans-serif;font-weight:800;font-size:18px}.hdr-t span{color:var(--gold)}
+.hdr-sub{font-size:11px;color:var(--t3);font-weight:500;margin-top:1px;display:flex;align-items:center;gap:6px}
+.hdr-r{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sync-dot{width:8px;height:8px;border-radius:50%}
+.sync-ok{background:var(--green)}.sync-err{background:var(--red)}.sync-load{background:var(--orange);animation:pulse 1s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+
+.btn{padding:8px 16px;border:none;border-radius:8px;font-family:'DM Sans',sans-serif;font-weight:600;font-size:12px;cursor:pointer;transition:all .15s;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn:disabled{opacity:.5;cursor:not-allowed;transform:none!important}
+.btn-gold{background:var(--gold);color:#0c0d11}.btn-gold:hover:not(:disabled){background:var(--goldL);transform:translateY(-1px)}
+.btn-s{background:var(--bgi);color:var(--t);border:1px solid var(--brd)}.btn-s:hover:not(:disabled){background:var(--brd)}
+.btn-green{background:var(--green);color:#0c0d11}.btn-green:hover:not(:disabled){opacity:.9;transform:translateY(-1px)}
+.btn-red{background:var(--red);color:#fff}.btn-red:hover:not(:disabled){opacity:.9}
+.btn-sm{padding:5px 10px;font-size:11px}
+
+/* Last update banner */
+.update-banner{padding:8px 28px;background:var(--bg2);border-bottom:1px solid var(--brd);display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--t3)}
+.update-banner .update-time{display:flex;align-items:center;gap:6px}
+.update-banner .update-time svg{width:14px;height:14px;color:var(--t3)}
+.update-banner .update-label{color:var(--t2)}
+
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;padding:20px 28px}
+.stat-card{background:var(--bg2);border:1px solid var(--brd);border-radius:12px;padding:16px 20px;transition:all .2s}
+.stat-card:hover{border-color:var(--gold);transform:translateY(-2px)}
+.stat-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--t3);margin-bottom:6px;display:flex;align-items:center;gap:6px}
+.stat-val{font-family:'Plus Jakarta Sans',sans-serif;font-size:28px;font-weight:800}
+.stat-val.gold{color:var(--gold)}.stat-val.red{color:var(--red)}.stat-val.green{color:var(--green)}
+.stat-sub{font-size:11px;color:var(--t3);margin-top:2px}
+.stat-dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+.dot-gold{background:var(--gold)}.dot-red{background:var(--red)}.dot-green{background:var(--green)}.dot-blue{background:var(--blue)}
+
+.tabs{display:flex;gap:4px;padding:0 28px 16px}
+.tab{padding:8px 18px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;color:var(--t2);background:transparent;border:1px solid transparent;transition:all .15s;font-family:'DM Sans',sans-serif}
+.tab:hover{color:var(--t);background:var(--bgi)}
+.tab.active{color:var(--gold);background:var(--goldD);border-color:rgba(200,168,78,.2)}
+.toolbar{padding:0 28px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.search-box{flex:1;min-width:200px;position:relative}
+.search-box input{width:100%;padding:9px 14px 9px 38px;background:var(--bgi);border:1px solid var(--brd);border-radius:8px;color:var(--t);font-family:'DM Sans',sans-serif;font-size:13px}
+.search-box input:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px var(--goldD)}
+.search-box svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--t3);width:16px;height:16px}
+.filter-btn{padding:8px 14px;background:var(--bgi);border:1px solid var(--brd);border-radius:8px;color:var(--t2);font-size:12px;font-weight:600;cursor:pointer;transition:all .15s;font-family:'DM Sans',sans-serif}
+.filter-btn:hover,.filter-btn.active{border-color:var(--gold);color:var(--gold);background:var(--goldD)}
+
+.grid-wrap{padding:0 28px 28px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}
+.p-card{background:var(--bg2);border:1px solid var(--brd);border-radius:14px;overflow:hidden;transition:all .25s}
+.p-card:hover{border-color:rgba(200,168,78,.3);transform:translateY(-3px);box-shadow:0 12px 40px rgba(0,0,0,.3)}
+.p-card.low-stock{border-color:rgba(240,160,64,.3)}.p-card.no-stock{border-color:rgba(232,93,93,.3)}
+.p-img-wrap{height:160px;background:var(--bg3);display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative}
+.p-img{max-width:90%;max-height:140px;object-fit:contain;transition:transform .3s}
+.p-card:hover .p-img{transform:scale(1.05)}
+.p-badge{position:absolute;top:10px;right:10px;padding:4px 10px;border-radius:6px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px}
+.badge-ok{background:var(--greenD);color:var(--green);border:1px solid rgba(61,212,151,.2)}
+.badge-low{background:var(--orangeD);color:var(--orange);border:1px solid rgba(240,160,64,.2)}
+.badge-out{background:var(--redD);color:var(--red);border:1px solid rgba(232,93,93,.2)}
+.badge-dem{background:var(--blueD);color:var(--blue);border:1px solid rgba(91,156,255,.2)}
+.p-body{padding:14px 16px}
+.p-name{font-family:'Plus Jakarta Sans',sans-serif;font-weight:700;font-size:14px;margin-bottom:8px;line-height:1.3}
+.p-meta{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.p-price{font-weight:700;color:var(--gold);font-size:15px}
+.p-stock-label{font-size:11px;color:var(--t3)}
+.p-stock-num{font-family:'Plus Jakarta Sans',sans-serif;font-weight:800;font-size:20px}
+.p-stock-num.ok{color:var(--green)}.p-stock-num.low{color:var(--orange)}.p-stock-num.out{color:var(--red)}.p-stock-num.dem{color:var(--blue)}
+.p-bar{background:var(--bg);border-radius:4px;height:6px;overflow:hidden;margin-bottom:12px}
+.p-bar-fill{height:100%;border-radius:4px;transition:width .4s ease}
+.bar-ok{background:var(--green)}.bar-low{background:var(--orange)}.bar-out{background:var(--red)}.bar-dem{background:var(--blue)}
+.p-actions{display:flex;gap:6px}
+.p-actions .btn{flex:1;justify-content:center;font-size:11px;padding:7px 8px}
+
+.modal-bg{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.75);z-index:500;display:none;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(4px)}
+.modal-bg.show{display:flex}
+.modal{background:var(--bg2);border:1px solid var(--brd);border-radius:16px;width:100%;max-width:480px;overflow:hidden;animation:modalIn .25s ease}
+@keyframes modalIn{from{opacity:0;transform:scale(.95) translateY(10px)}to{opacity:1;transform:scale(1) translateY(0)}}
+.modal-h{padding:16px 20px;border-bottom:1px solid var(--brd);display:flex;justify-content:space-between;align-items:center}
+.modal-h h3{font-family:'Plus Jakarta Sans',sans-serif;font-weight:700;font-size:16px}
+.modal-b{padding:20px}
+.modal-f{padding:14px 20px;border-top:1px solid var(--brd);display:flex;gap:8px;justify-content:flex-end}
+.fg{margin-bottom:14px}.fg:last-child{margin-bottom:0}
+.fg label{display:block;font-size:10px;font-weight:600;color:var(--t2);margin-bottom:5px;text-transform:uppercase;letter-spacing:.5px}
+.fg input,.fg select{width:100%;padding:9px 12px;background:var(--bgi);border:1px solid var(--brd);border-radius:8px;color:var(--t);font-family:'DM Sans',sans-serif;font-size:13px}
+.fg input:focus,.fg select:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px var(--goldD)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+.hist-wrap{padding:0 28px 28px}
+.hist-card{background:var(--bg2);border:1px solid var(--brd);border-radius:14px;overflow:hidden}
+.hist-head{padding:14px 18px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--brd)}
+.hist-head h3{font-family:'Plus Jakarta Sans',sans-serif;font-weight:700;font-size:15px}.hist-head h3 span{color:var(--gold)}
+.hist-table{width:100%;border-collapse:collapse}
+.hist-table thead th{padding:10px 14px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--t3);text-align:left;border-bottom:1px solid var(--brd)}
+.hist-table tbody td{padding:9px 14px;font-size:13px;border-bottom:1px solid rgba(39,41,55,.6)}
+.hist-table tbody tr:hover{background:var(--goldB)}
+.hist-type{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:6px;font-size:11px;font-weight:600}
+.type-in{background:var(--greenD);color:var(--green)}.type-out{background:var(--redD);color:var(--red)}.type-adj{background:var(--blueD);color:var(--blue)}
+.hist-empty{padding:40px;text-align:center;color:var(--t3);font-size:13px}
+
+.loading-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(12,13,17,.92);z-index:1000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px}
+.loading-overlay.hidden{display:none}
+.spinner{width:40px;height:40px;border:3px solid var(--brd);border-top-color:var(--gold);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-text{color:var(--t2);font-size:14px}
+
+.config-banner{background:var(--orangeD);border:1px solid rgba(240,160,64,.3);padding:14px 28px;display:flex;align-items:center;gap:12px;color:var(--orange);font-size:13px}
+
+.toast{position:fixed;bottom:20px;right:20px;background:var(--bg2);border:1px solid var(--gold);color:var(--gold);padding:10px 20px;border-radius:10px;font-weight:600;font-size:13px;box-shadow:0 8px 32px rgba(0,0,0,.5);transform:translateY(80px);opacity:0;transition:all .3s;z-index:999}
+.toast.show{transform:translateY(0);opacity:1}.toast.error{border-color:var(--red);color:var(--red)}
+
+@media(max-width:800px){.stats{grid-template-columns:repeat(2,1fr);padding:14px}.grid{grid-template-columns:1fr}.toolbar,.grid-wrap,.hist-wrap,.tabs{padding-left:14px;padding-right:14px}.hdr{padding:10px 14px}.update-banner{padding:8px 14px}}
+@media(max-width:500px){.stats{grid-template-columns:1fr}.hdr-r .btn .hl{display:none}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}.p-card{animation:fadeUp .35s ease-out both}
+</style>
+</head>
+<body>
+
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="spinner"></div>
+  <div class="loading-text">Conectando con Google Sheets...</div>
+</div>
+
+<header class="hdr">
+  <div class="hdr-l">
+    <div class="hdr-icon">R</div>
+    <div>
+      <div class="hdr-t"><span>R&R</span> Control de Stock</div>
+      <div class="hdr-sub">
+        <span class="sync-dot sync-ok" id="syncDot"></span>
+        <span id="syncText">Conectado</span>
+      </div>
+    </div>
+  </div>
+  <div class="hdr-r">
+    <button class="btn btn-s" onclick="refreshData()">🔄 Sincronizar</button>
+    <button class="btn btn-gold" onclick="openMove('in')">📥 <span class="hl">Entrada</span></button>
+    <button class="btn btn-red" onclick="openMove('out')">📤 <span class="hl">Salida</span></button>
+  </div>
+</header>
+
+<!-- ÚLTIMA ACTUALIZACIÓN -->
+<div class="update-banner" id="updateBanner">
+  <div class="update-time">
+    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+    <span class="update-label" id="updateLabel">Actualizado por última vez: —</span>
+  </div>
+  <button class="btn btn-sm btn-s" onclick="refreshData()">Actualizar ahora</button>
+</div>
+
+<div class="config-banner" id="configBanner" style="display:none">
+  ⚠️ Conecta tu Google Sheet para empezar.
+  <button class="btn btn-sm btn-gold" onclick="openConfig()">Configurar URL</button>
+</div>
+
+<div class="stats" id="stats"></div>
+
+<div class="tabs">
+  <div class="tab active" data-tab="products" onclick="switchTab('products')">📦 Productos</div>
+  <div class="tab" data-tab="history" onclick="switchTab('history')">📋 Movimientos</div>
+</div>
+
+<div class="toolbar" id="toolbar-products">
+  <div class="search-box">
+    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+    <input type="text" id="searchInput" placeholder="Buscar producto..." oninput="renderProducts()">
+  </div>
+  <button class="filter-btn active" data-f="all" onclick="setFilter('all')">Todos</button>
+  <button class="filter-btn" data-f="ok" onclick="setFilter('ok')">✓ Stock</button>
+  <button class="filter-btn" data-f="low" onclick="setFilter('low')">⚠ Bajo</button>
+  <button class="filter-btn" data-f="out" onclick="setFilter('out')">✕ Agotado</button>
+</div>
+
+<div class="grid-wrap" id="section-products"><div class="grid" id="productGrid"></div></div>
+
+<div class="hist-wrap" id="section-history" style="display:none">
+  <div class="hist-card">
+    <div class="hist-head"><h3>📋 <span>Historial</span> de Movimientos</h3></div>
+    <table class="hist-table"><thead><tr><th>Fecha</th><th>Tipo</th><th>Producto</th><th>Cant.</th><th>Nota</th><th>Stock</th></tr></thead>
+    <tbody id="histBody"></tbody></table>
+    <div class="hist-empty" id="histEmpty" style="display:none">Sin movimientos registrados</div>
+  </div>
+</div>
+
+<!-- MODALS -->
+<div class="modal-bg" id="moveModal"><div class="modal">
+  <div class="modal-h"><h3 id="moveTitle">📥 Entrada</h3><button class="btn btn-sm btn-s" onclick="closeModal('moveModal')">✕</button></div>
+  <div class="modal-b">
+    <div class="fg"><label>Producto</label><select id="moveProd" onchange="updateMoveCurr()"></select></div>
+    <div class="row2">
+      <div class="fg"><label>Cantidad</label><input type="number" id="moveQty" value="1" min="1"></div>
+      <div class="fg"><label>Stock Actual</label><input type="text" id="moveCurr" disabled style="opacity:.6"></div>
+    </div>
+    <div class="fg"><label>Nota (opcional)</label><input type="text" id="moveNote" placeholder="Ej: Contenedor, Venta cliente X..."></div>
+  </div>
+  <div class="modal-f"><button class="btn btn-s" onclick="closeModal('moveModal')">Cancelar</button><button class="btn btn-gold" id="moveBtn" onclick="execMove()">Confirmar</button></div>
+</div></div>
+
+<div class="modal-bg" id="adjModal"><div class="modal">
+  <div class="modal-h"><h3>🔧 Ajustar Stock</h3><button class="btn btn-sm btn-s" onclick="closeModal('adjModal')">✕</button></div>
+  <div class="modal-b">
+    <div class="fg"><label>Producto</label><input type="text" id="adjName" disabled style="opacity:.6"></div>
+    <div class="row2">
+      <div class="fg"><label>Stock Actual</label><input type="text" id="adjCurr" disabled style="opacity:.6"></div>
+      <div class="fg"><label>Nuevo Stock</label><input type="number" id="adjNew" min="0"></div>
+    </div>
+    <div class="fg"><label>Razón</label><input type="text" id="adjNote" placeholder="Conteo físico, merma..."></div>
+  </div>
+  <div class="modal-f"><button class="btn btn-s" onclick="closeModal('adjModal')">Cancelar</button><button class="btn btn-gold" onclick="execAdjust()">Ajustar</button></div>
+</div></div>
+
+<div class="modal-bg" id="configModal"><div class="modal">
+  <div class="modal-h"><h3>⚙ Configuración</h3><button class="btn btn-sm btn-s" onclick="closeModal('configModal')">✕</button></div>
+  <div class="modal-b">
+    <div class="fg">
+      <label>URL de Google Apps Script</label>
+      <input type="text" id="configUrl" placeholder="https://script.google.com/macros/s/.../exec">
+      <div style="font-size:10px;color:var(--t3);margin-top:5px">La URL que obtuviste al implementar el Apps Script en tu hoja "Control de Stock"</div>
+    </div>
+  </div>
+  <div class="modal-f"><button class="btn btn-s" onclick="closeModal('configModal')">Cancelar</button><button class="btn btn-gold" onclick="saveConfig()">Guardar y Conectar</button></div>
+</div></div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let API_URL = '';
+let products = [], history = [], filter = 'all', moveType = 'in', editingId = null;
+let lastUpdateTime = null;
+
+// ═══ INIT ═══
+async function init() {
+  const saved = localStorage.getItem('rr_api_url');
+  if (saved) API_URL = saved;
+  if (!API_URL) {
+    hide('loadingOverlay');
+    document.getElementById('configBanner').style.display = 'flex';
+    renderStats(); renderProducts();
+    return;
+  }
+  await refreshData();
+}
+
+// ═══ API ═══
+async function apiGet(action) {
+  setSyncStatus('loading');
+  const r = await fetch(`${API_URL}?action=${action}`);
+  const d = await r.json();
+  if (d.error) throw new Error(d.error);
+  setSyncStatus('ok');
+  return d;
+}
+async function apiPost(payload) {
+  setSyncStatus('loading');
+  const r = await fetch(API_URL, { method: 'POST', body: JSON.stringify(payload) });
+  const d = await r.json();
+  if (d.error) throw new Error(d.error);
+  setSyncStatus('ok');
+  return d;
+}
+function setSyncStatus(s) {
+  document.getElementById('syncDot').className = 'sync-dot ' + (s==='ok'?'sync-ok':s==='loading'?'sync-load':'sync-err');
+  document.getElementById('syncText').textContent = s==='ok'?'Conectado':s==='loading'?'Sincronizando...':'Error';
+}
+
+// ═══ REFRESH ═══
+async function refreshData() {
+  try {
+    show('loadingOverlay');
+    const [pRes, hRes] = await Promise.all([apiGet('getProducts'), apiGet('getHistory')]);
+    products = pRes.products || [];
+    history = hRes.history || [];
+    lastUpdateTime = new Date(pRes.lastUpdate || Date.now());
+    renderAll();
+    updateTimestamp();
+    document.getElementById('configBanner').style.display = 'none';
+  } catch (err) {
+    console.error(err);
+    setSyncStatus('err');
+    toast('Error: ' + err.message, true);
+  } finally {
+    hide('loadingOverlay');
+  }
+}
+
+// ═══ TIMESTAMP ═══
+function updateTimestamp() {
+  if (!lastUpdateTime) return;
+  const now = new Date();
+  const label = document.getElementById('updateLabel');
+  const isToday = now.toDateString() === lastUpdateTime.toDateString();
+
+  if (isToday) {
+    const h = lastUpdateTime.getHours();
+    const m = String(lastUpdateTime.getMinutes()).padStart(2, '0');
+    const ampm = h >= 12 ? 'pm' : 'am';
+    const h12 = h % 12 || 12;
+    label.textContent = `Actualizado por última vez hoy a las ${h12}:${m} ${ampm}`;
+  } else {
+    const yesterday = new Date(now);
+    yesterday.setDate(yesterday.getDate() - 1);
+    const isYesterday = yesterday.toDateString() === lastUpdateTime.toDateString();
+
+    if (isYesterday) {
+      const h = lastUpdateTime.getHours();
+      const m = String(lastUpdateTime.getMinutes()).padStart(2, '0');
+      const ampm = h >= 12 ? 'pm' : 'am';
+      const h12 = h % 12 || 12;
+      label.textContent = `Actualizado por última vez ayer a las ${h12}:${m} ${ampm}`;
+    } else {
+      const dd = String(lastUpdateTime.getDate()).padStart(2, '0');
+      const mm = String(lastUpdateTime.getMonth() + 1).padStart(2, '0');
+      const yyyy = lastUpdateTime.getFullYear();
+      const h = lastUpdateTime.getHours();
+      const min = String(lastUpdateTime.getMinutes()).padStart(2, '0');
+      label.textContent = `Actualizado por última vez el ${dd}/${mm}/${yyyy} a las ${h}:${min}`;
+    }
+  }
+}
+
+// ═══ STATUS ═══
+function getStatus(p) {
+  if (p.fabDemanda) return 'demanda';
+  if (p.stock <= 0) return 'out';
+  if (p.stock <= p.min) return 'low';
+  return 'ok';
+}
+
+// ═══ RENDER ═══
+function renderAll() { renderStats(); renderProducts(); renderHistory(); }
+
+function renderStats() {
+  const total = products.length;
+  const inStock = products.filter(p => p.stock > 0).length;
+  const low = products.filter(p => p.stock > 0 && p.stock <= p.min && !p.fabDemanda).length;
+  const out = products.filter(p => p.stock <= 0 && !p.fabDemanda).length;
+  const units = products.reduce((s, p) => s + (p.stock||0), 0);
+  const val = products.reduce((s, p) => s + ((p.stock||0) * (p.precio||0)), 0);
+  document.getElementById('stats').innerHTML = `
+    <div class="stat-card"><div class="stat-label"><span class="stat-dot dot-blue"></span>Total</div><div class="stat-val">${total}</div><div class="stat-sub">${units.toLocaleString('es-PE')} unidades</div></div>
+    <div class="stat-card"><div class="stat-label"><span class="stat-dot dot-green"></span>En Stock</div><div class="stat-val green">${inStock}</div><div class="stat-sub">Disponibles</div></div>
+    <div class="stat-card"><div class="stat-label"><span class="stat-dot dot-gold"></span>Stock Bajo</div><div class="stat-val gold">${low}</div><div class="stat-sub">Reponer</div></div>
+    <div class="stat-card"><div class="stat-label"><span class="stat-dot dot-red"></span>Agotados</div><div class="stat-val red">${out}</div><div class="stat-sub">Valor: S/${val.toLocaleString('es-PE')}</div></div>`;
+}
+
+function renderProducts() {
+  const q = document.getElementById('searchInput').value.toLowerCase();
+  let list = products;
+  if (q) list = list.filter(p => p.nombre.toLowerCase().includes(q));
+  if (filter==='ok') list = list.filter(p => getStatus(p)==='ok');
+  if (filter==='low') list = list.filter(p => getStatus(p)==='low');
+  if (filter==='out') list = list.filter(p => getStatus(p)==='out');
+  const g = document.getElementById('productGrid');
+  if (!list.length) { g.innerHTML=`<div style="grid-column:1/-1;text-align:center;padding:60px;color:var(--t3)"><div style="font-size:40px;margin-bottom:12px">📦</div>No hay productos</div>`; return; }
+  g.innerHTML = list.map(p => {
+    const st=getStatus(p);
+    const bc=st==='ok'?'badge-ok':st==='low'?'badge-low':st==='demanda'?'badge-dem':'badge-out';
+    const bt=st==='ok'?'En Stock':st==='low'?'Stock Bajo':st==='demanda'?'A Demanda':'Agotado';
+    const nc=st==='ok'?'ok':st==='low'?'low':st==='demanda'?'dem':'out';
+    const brc=st==='ok'?'bar-ok':st==='low'?'bar-low':st==='demanda'?'bar-dem':'bar-out';
+    const bw=p.min>0?Math.min(((p.stock||0)/(p.min*3))*100,100):(p.stock>0?100:0);
+    return `<div class="p-card ${st==='low'?'low-stock':st==='out'?'no-stock':''}">
+      <div class="p-img-wrap">
+        ${p.img?`<img class="p-img" src="${esc(p.img)}" onerror="this.style.display='none'" loading="lazy">`:'<div style="color:var(--t3);font-size:36px">📦</div>'}
+        <div class="p-badge ${bc}">${bt}</div>
+      </div>
+      <div class="p-body">
+        <div class="p-name">${esc(p.nombre)}</div>
+        <div class="p-meta">
+          <div class="p-price">S/${(p.precio||0).toLocaleString('es-PE')}</div>
+          <div style="text-align:right">
+            <div class="p-stock-label">${p.fabDemanda?'Se fabrica':'Stock'}</div>
+            <div class="p-stock-num ${nc}">${p.fabDemanda?'A pedido':p.stock||0}</div>
+          </div>
+        </div>
+        <div class="p-bar"><div class="p-bar-fill ${brc}" style="width:${bw}%"></div></div>
+        <div class="p-actions">
+          <button class="btn btn-green btn-sm" onclick="openMoveFor('${p.id}','in')">📥 Entrada</button>
+          <button class="btn btn-red btn-sm" onclick="openMoveFor('${p.id}','out')" ${(p.stock||0)<=0?'disabled style="opacity:.4"':''}>📤 Salida</button>
+          <button class="btn btn-s btn-sm" onclick="openAdjust('${p.id}')">🔧</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderHistory() {
+  const tb=document.getElementById('histBody'), empty=document.getElementById('histEmpty');
+  if (!history.length) { tb.innerHTML=''; empty.style.display=''; return; }
+  empty.style.display='none';
+  tb.innerHTML=[...history].reverse().slice(0,100).map(h => {
+    const tc=h.type==='in'?'type-in':h.type==='out'?'type-out':'type-adj';
+    const tl=h.type==='in'?'📥 Entrada':h.type==='out'?'📤 Salida':'🔧 Ajuste';
+    const sign=h.type==='in'?'+':h.type==='out'?'-':'=';
+    return `<tr><td style="white-space:nowrap;font-size:12px;color:var(--t2)">${h.date}</td><td><span class="hist-type ${tc}">${tl}</span></td><td>${esc(h.product)}</td><td style="font-weight:700">${sign}${h.qty}</td><td style="color:var(--t2);font-size:12px">${esc(h.note||'—')}</td><td style="font-weight:600">${h.result}</td></tr>`;
+  }).join('');
+}
+
+// ═══ FILTERS & TABS ═══
+function setFilter(f) { filter=f; document.querySelectorAll('.filter-btn').forEach(b=>b.classList.toggle('active',b.dataset.f===f)); renderProducts(); }
+function switchTab(t) {
+  document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.tab===t));
+  document.getElementById('section-products').style.display=t==='products'?'':'none';
+  document.getElementById('toolbar-products').style.display=t==='products'?'':'none';
+  document.getElementById('section-history').style.display=t==='history'?'':'none';
+}
+
+// ═══ MOVE ═══
+function openMove(type) {
+  moveType=type;
+  document.getElementById('moveTitle').textContent=type==='in'?'📥 Registrar Entrada':'📤 Registrar Salida';
+  document.getElementById('moveBtn').textContent=type==='in'?'📥 Confirmar':'📤 Confirmar';
+  document.getElementById('moveBtn').className=type==='in'?'btn btn-green':'btn btn-red';
+  const sel=document.getElementById('moveProd');
+  sel.innerHTML=products.map(p=>`<option value="${p.id}">${p.nombre} (${p.stock||0})</option>`).join('');
+  updateMoveCurr(); document.getElementById('moveQty').value=1; document.getElementById('moveNote').value='';
+  showModal('moveModal');
+}
+function openMoveFor(id,type) { openMove(type); document.getElementById('moveProd').value=id; updateMoveCurr(); }
+function updateMoveCurr() { const p=products.find(x=>x.id==document.getElementById('moveProd').value); document.getElementById('moveCurr').value=p?p.stock:0; }
+
+async function execMove() {
+  const id=parseInt(document.getElementById('moveProd').value);
+  const qty=parseInt(document.getElementById('moveQty').value)||0;
+  const note=document.getElementById('moveNote').value;
+  const p=products.find(x=>x.id===id); if (!p||qty<=0) return toast('Cantidad inválida',true);
+  if (moveType==='out'&&qty>p.stock) return toast('Stock insuficiente',true);
+  disBtn(true);
+  try {
+    await apiPost({ action:'updateStock', fila:p.fila, qty, type:moveType, note, productName:p.nombre });
+    closeModal('moveModal');
+    toast(moveType==='in'?`✓ +${qty} ${p.nombre}`:`✓ -${qty} ${p.nombre}`);
+    await refreshData();
+  } catch(e) { toast('Error: '+e.message,true); }
+  disBtn(false);
+}
+
+// ═══ ADJUST ═══
+function openAdjust(id) {
+  const p=products.find(x=>x.id==id); if(!p) return;
+  editingId=id;
+  document.getElementById('adjName').value=p.nombre;
+  document.getElementById('adjCurr').value=p.stock;
+  document.getElementById('adjNew').value=p.stock;
+  document.getElementById('adjNote').value='';
+  showModal('adjModal');
+}
+async function execAdjust() {
+  const p=products.find(x=>x.id==editingId); if(!p) return;
+  const ns=parseInt(document.getElementById('adjNew').value);
+  const note=document.getElementById('adjNote').value;
+  if (isNaN(ns)||ns<0) return toast('Stock inválido',true);
+  disBtn(true);
+  try {
+    await apiPost({ action:'adjustStock', fila:p.fila, newStock:ns, note, productName:p.nombre });
+    closeModal('adjModal'); toast('✓ Stock ajustado');
+    await refreshData();
+  } catch(e) { toast('Error: '+e.message,true); }
+  disBtn(false);
+}
+
+// ═══ CONFIG ═══
+function openConfig() { document.getElementById('configUrl').value=API_URL||''; showModal('configModal'); }
+async function saveConfig() {
+  const url=document.getElementById('configUrl').value.trim();
+  if (!url) return toast('Pega la URL',true);
+  API_URL=url; localStorage.setItem('rr_api_url',url);
+  closeModal('configModal'); toast('Conectando...');
+  await refreshData();
+}
+
+// ═══ UTILS ═══
+function showModal(id) { document.getElementById(id).classList.add('show'); }
+function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+document.querySelectorAll('.modal-bg').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)closeModal(m.id)}));
+function esc(s) { return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;'); }
+function toast(m,err) { const t=document.getElementById('toast'); t.textContent=m; t.className='toast'+(err?' error':''); t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),2500); }
+function disBtn(d) { document.querySelectorAll('.modal .btn-gold,.modal .btn-green,.modal .btn-red').forEach(b=>b.disabled=d); }
+function show(id) { document.getElementById(id).classList.remove('hidden'); }
+function hide(id) { document.getElementById(id).classList.add('hidden'); }
+document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.modal-bg.show').forEach(m=>closeModal(m.id))});
+
+init();
+</script>
+</body>
+</html>
