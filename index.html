@@ -29,6 +29,7 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--t);min-he
 .btn-s{background:var(--bgi);color:var(--t);border:1px solid var(--brd)}.btn-s:hover:not(:disabled){background:var(--brd)}
 .btn-green{background:var(--green);color:#0c0d11}.btn-green:hover:not(:disabled){opacity:.9;transform:translateY(-1px)}
 .btn-red{background:var(--red);color:#fff}.btn-red:hover:not(:disabled){opacity:.9}
+.btn-d{background:transparent;color:var(--red);border:1px solid rgba(232,93,93,.2)}.btn-d:hover{background:var(--redD)}
 .btn-sm{padding:5px 10px;font-size:11px}
 
 /* Last update banner */
@@ -234,12 +235,49 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--t);min-he
   <div class="modal-f"><button class="btn btn-s" onclick="closeModal('configModal')">Cancelar</button><button class="btn btn-gold" onclick="saveConfig()">Guardar y Conectar</button></div>
 </div></div>
 
+<div class="modal-bg" id="imgModal"><div class="modal">
+  <div class="modal-h"><h3>🖼 Cambiar Imagen</h3><button class="btn btn-sm btn-s" onclick="closeModal('imgModal')">✕</button></div>
+  <div class="modal-b">
+    <div class="fg"><label>Producto</label><input type="text" id="imgName" disabled style="opacity:.6"></div>
+    <div style="text-align:center;margin-bottom:14px">
+      <img id="imgPreview" style="max-height:120px;max-width:100%;object-fit:contain;border-radius:8px;border:1px solid var(--brd);display:none">
+      <div id="imgNone" style="padding:30px;color:var(--t3);font-size:13px">Sin imagen</div>
+    </div>
+    <div class="fg">
+      <label>URL de la imagen</label>
+      <input type="text" id="imgUrl" placeholder="https://ejemplo.com/foto.png" oninput="previewImg()">
+      <div style="font-size:10px;color:var(--t3);margin-top:4px">Pega el enlace directo de la imagen (click derecho en imagen → Copiar dirección de imagen)</div>
+    </div>
+  </div>
+  <div class="modal-f">
+    <button class="btn btn-sm btn-d" onclick="removeImg()" style="margin-right:auto">Quitar imagen</button>
+    <button class="btn btn-s" onclick="closeModal('imgModal')">Cancelar</button>
+    <button class="btn btn-gold" onclick="saveImg()">Guardar</button>
+  </div>
+</div></div>
+
 <div class="toast" id="toast"></div>
 
 <script>
 let API_URL = '';
 let products = [], history = [], filter = 'all', moveType = 'in', editingId = null;
 let lastUpdateTime = null;
+
+// Imágenes personalizadas guardadas localmente
+let customImages = JSON.parse(localStorage.getItem('rr_custom_imgs') || '{}');
+
+function getImg(p) {
+  // Prioridad: 1) imagen custom local, 2) imagen del backend, 3) vacío
+  if (customImages[p.nombre]) return customImages[p.nombre];
+  if (p.img) return p.img;
+  return '';
+}
+
+function saveCustomImg(nombre, url) {
+  if (url) customImages[nombre] = url;
+  else delete customImages[nombre];
+  localStorage.setItem('rr_custom_imgs', JSON.stringify(customImages));
+}
 
 // ═══ INIT ═══
 async function init() {
@@ -353,7 +391,7 @@ function renderStats() {
     <div class="stat-card"><div class="stat-label"><span class="stat-dot dot-blue"></span>Total</div><div class="stat-val">${total}</div><div class="stat-sub">${units.toLocaleString('es-PE')} unidades</div></div>
     <div class="stat-card"><div class="stat-label"><span class="stat-dot dot-green"></span>En Stock</div><div class="stat-val green">${inStock}</div><div class="stat-sub">Disponibles</div></div>
     <div class="stat-card"><div class="stat-label"><span class="stat-dot dot-gold"></span>Stock Bajo</div><div class="stat-val gold">${low}</div><div class="stat-sub">Reponer</div></div>
-    <div class="stat-card"><div class="stat-label"><span class="stat-dot dot-red"></span>Agotados</div><div class="stat-val red">${out}</div><div class="stat-sub">Valor: S/${val.toLocaleString('es-PE')}</div></div>`;
+    <div class="stat-card"><div class="stat-label"><span class="stat-dot dot-red"></span>Agotados</div><div class="stat-val red">${out}</div><div class="stat-sub">Inventario: S/${val.toLocaleString('es-PE')}</div></div>`;
 }
 
 function renderProducts() {
@@ -372,9 +410,10 @@ function renderProducts() {
     const nc=st==='ok'?'ok':st==='low'?'low':st==='demanda'?'dem':'out';
     const brc=st==='ok'?'bar-ok':st==='low'?'bar-low':st==='demanda'?'bar-dem':'bar-out';
     const bw=p.min>0?Math.min(((p.stock||0)/(p.min*3))*100,100):(p.stock>0?100:0);
+    const imgUrl = getImg(p);
     return `<div class="p-card ${st==='low'?'low-stock':st==='out'?'no-stock':''}">
       <div class="p-img-wrap">
-        ${p.img?`<img class="p-img" src="${esc(p.img)}" onerror="this.style.display='none'" loading="lazy">`:'<div style="color:var(--t3);font-size:36px">📦</div>'}
+        ${imgUrl?`<img class="p-img" src="${esc(imgUrl)}" onerror="this.style.display='none'" loading="lazy">`:'<div style="color:var(--t3);font-size:36px">📦</div>'}
         <div class="p-badge ${bc}">${bt}</div>
       </div>
       <div class="p-body">
@@ -391,6 +430,7 @@ function renderProducts() {
           <button class="btn btn-green btn-sm" onclick="openMoveFor('${p.id}','in')">📥 Entrada</button>
           <button class="btn btn-red btn-sm" onclick="openMoveFor('${p.id}','out')" ${(p.stock||0)<=0?'disabled style="opacity:.4"':''}>📤 Salida</button>
           <button class="btn btn-s btn-sm" onclick="openAdjust('${p.id}')">🔧</button>
+          <button class="btn btn-s btn-sm" onclick="openImgEdit('${p.id}')" title="Cambiar imagen">🖼</button>
         </div>
       </div>
     </div>`;
@@ -473,6 +513,51 @@ async function execAdjust() {
 }
 
 // ═══ CONFIG ═══
+// ═══ IMAGE EDIT ═══
+let imgEditName = '';
+function openImgEdit(id) {
+  const p = products.find(x => x.id == id); if (!p) return;
+  imgEditName = p.nombre;
+  document.getElementById('imgName').value = p.nombre;
+  const currentImg = getImg(p);
+  document.getElementById('imgUrl').value = currentImg || '';
+  if (currentImg) {
+    document.getElementById('imgPreview').src = currentImg;
+    document.getElementById('imgPreview').style.display = 'block';
+    document.getElementById('imgNone').style.display = 'none';
+  } else {
+    document.getElementById('imgPreview').style.display = 'none';
+    document.getElementById('imgNone').style.display = '';
+  }
+  showModal('imgModal');
+}
+function previewImg() {
+  const url = document.getElementById('imgUrl').value.trim();
+  if (url) {
+    document.getElementById('imgPreview').src = url;
+    document.getElementById('imgPreview').style.display = 'block';
+    document.getElementById('imgNone').style.display = 'none';
+  } else {
+    document.getElementById('imgPreview').style.display = 'none';
+    document.getElementById('imgNone').style.display = '';
+  }
+}
+function saveImg() {
+  const url = document.getElementById('imgUrl').value.trim();
+  saveCustomImg(imgEditName, url);
+  closeModal('imgModal');
+  renderProducts();
+  toast('✓ Imagen guardada');
+}
+function removeImg() {
+  saveCustomImg(imgEditName, '');
+  document.getElementById('imgUrl').value = '';
+  previewImg();
+  closeModal('imgModal');
+  renderProducts();
+  toast('✓ Imagen eliminada');
+}
+
 function openConfig() { document.getElementById('configUrl').value=API_URL||''; showModal('configModal'); }
 async function saveConfig() {
   const url=document.getElementById('configUrl').value.trim();
