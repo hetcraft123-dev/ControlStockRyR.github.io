@@ -386,9 +386,10 @@ function renderStats() {
   const low = products.filter(p => p.stock > 0 && p.stock <= p.min && !p.fabDemanda).length;
   const out = products.filter(p => p.stock <= 0 && !p.fabDemanda).length;
   const units = products.reduce((s, p) => s + (p.stock||0), 0);
+  const boxes = Math.floor(units / 16);
   const val = products.reduce((s, p) => s + ((p.stock||0) * (p.precio||0)), 0);
   document.getElementById('stats').innerHTML = `
-    <div class="stat-card"><div class="stat-label"><span class="stat-dot dot-blue"></span>Total</div><div class="stat-val">${total}</div><div class="stat-sub">${units.toLocaleString('es-PE')} unidades</div></div>
+    <div class="stat-card"><div class="stat-label"><span class="stat-dot dot-blue"></span>Total</div><div class="stat-val">${total}</div><div class="stat-sub">${units.toLocaleString('es-PE')} und · ${boxes.toLocaleString('es-PE')} cajas</div></div>
     <div class="stat-card"><div class="stat-label"><span class="stat-dot dot-green"></span>En Stock</div><div class="stat-val green">${inStock}</div><div class="stat-sub">Disponibles</div></div>
     <div class="stat-card"><div class="stat-label"><span class="stat-dot dot-gold"></span>Stock Bajo</div><div class="stat-val gold">${low}</div><div class="stat-sub">Reponer</div></div>
     <div class="stat-card"><div class="stat-label"><span class="stat-dot dot-red"></span>Agotados</div><div class="stat-val red">${out}</div><div class="stat-sub">Inventario: S/${val.toLocaleString('es-PE')}</div></div>`;
@@ -423,6 +424,7 @@ function renderProducts() {
           <div style="text-align:right">
             <div class="p-stock-label">${p.fabDemanda?'Se fabrica':'Stock'}</div>
             <div class="p-stock-num ${nc}">${p.fabDemanda?'A pedido':p.stock||0}</div>
+            ${!p.fabDemanda && (p.stock||0) > 0 ? `<div style="font-size:10px;color:var(--t3);margin-top:1px">${Math.floor((p.stock||0)/16)} cajas + ${(p.stock||0)%16}</div>` : ''}
           </div>
         </div>
         <div class="p-bar"><div class="p-bar-fill ${brc}" style="width:${bw}%"></div></div>
@@ -470,7 +472,7 @@ function openMove(type) {
   showModal('moveModal');
 }
 function openMoveFor(id,type) { openMove(type); document.getElementById('moveProd').value=id; updateMoveCurr(); }
-function updateMoveCurr() { const p=products.find(x=>x.id==document.getElementById('moveProd').value); document.getElementById('moveCurr').value=p?p.stock:0; }
+function updateMoveCurr() { const p=products.find(x=>x.id==document.getElementById('moveProd').value); const s=p?p.stock:0; document.getElementById('moveCurr').value=s>0?`${s} und (${Math.floor(s/16)} cajas + ${s%16})`:s; }
 
 async function execMove() {
   const id=parseInt(document.getElementById('moveProd').value);
