@@ -265,6 +265,14 @@ let lastUpdateTime = null;
 
 // Imágenes personalizadas guardadas localmente
 let customImages = JSON.parse(localStorage.getItem('rr_custom_imgs') || '{}');
+let hiddenStock = new Set(JSON.parse(localStorage.getItem('rr_hidden_stock') || '[]'));
+
+function toggleHide(id) {
+  if (hiddenStock.has(id)) hiddenStock.delete(id);
+  else hiddenStock.add(id);
+  localStorage.setItem('rr_hidden_stock', JSON.stringify([...hiddenStock]));
+  renderProducts();
+}
 
 function getImg(p) {
   // Prioridad: 1) imagen custom local, 2) imagen del backend, 3) vacío
@@ -417,6 +425,7 @@ function renderProducts() {
     const brc=st==='ok'?'bar-ok':st==='low'?'bar-low':st==='demanda'?'bar-dem':'bar-out';
     const bw=p.min>0?Math.min(((p.stock||0)/(p.min*3))*100,100):(p.stock>0?100:0);
     const imgUrl = getImg(p);
+    const hidden = hiddenStock.has(p.id);
     return `<div class="p-card ${st==='low'?'low-stock':st==='out'?'no-stock':''}">
       <div class="p-img-wrap">
         ${imgUrl?`<img class="p-img" src="${esc(imgUrl)}" onerror="this.style.display='none'" loading="lazy">`:'<div style="color:var(--t3);font-size:36px">📦</div>'}
@@ -428,16 +437,20 @@ function renderProducts() {
           <div class="p-price">S/${getPrecio(p).toLocaleString('es-PE')}</div>
           <div style="text-align:right">
             <div class="p-stock-label">${p.fabDemanda?'Se fabrica':'Stock'}</div>
-            <div class="p-stock-num ${nc}">${p.fabDemanda?'A pedido':p.stock||0}</div>
-            ${!p.fabDemanda && (p.stock||0) > 0 ? `<div style="font-size:10px;color:#fff;font-weight:700;margin-top:1px">${Math.floor((p.stock||0)/16)} cajas + ${(p.stock||0)%16}</div>` : ''}
+            ${hidden
+              ? '<div class="p-stock-num" style="color:var(--t3)">• • •</div>'
+              : `<div class="p-stock-num ${nc}">${p.fabDemanda?'A pedido':p.stock||0}</div>
+                 ${!p.fabDemanda && (p.stock||0) > 0 ? `<div style="font-size:10px;color:#fff;font-weight:700;margin-top:1px">${Math.floor((p.stock||0)/16)} cajas + ${(p.stock||0)%16}</div>` : ''}`
+            }
           </div>
         </div>
-        <div class="p-bar"><div class="p-bar-fill ${brc}" style="width:${bw}%"></div></div>
+        ${hidden ? '' : `<div class="p-bar"><div class="p-bar-fill ${brc}" style="width:${bw}%"></div></div>`}
         <div class="p-actions">
           <button class="btn btn-green btn-sm" onclick="openMoveFor('${p.id}','in')">📥 Entrada</button>
           <button class="btn btn-red btn-sm" onclick="openMoveFor('${p.id}','out')" ${(p.stock||0)<=0?'disabled style="opacity:.4"':''}>📤 Salida</button>
           <button class="btn btn-s btn-sm" onclick="openAdjust('${p.id}')">🔧</button>
           <button class="btn btn-s btn-sm" onclick="openImgEdit('${p.id}')" title="Cambiar imagen">🖼</button>
+          <button class="btn btn-s btn-sm" onclick="toggleHide(${p.id})" title="${hidden?'Mostrar':'Ocultar'} stock">${hidden?'👁':'🙈'}</button>
         </div>
       </div>
     </div>`;
