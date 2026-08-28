@@ -377,6 +377,11 @@ function getStatus(p) {
   return 'ok';
 }
 
+function getPrecio(p) {
+  if ((p.cat||'').toLowerCase() === 'wall panel') return 12;
+  return p.precio || 0;
+}
+
 // ═══ RENDER ═══
 function renderAll() { renderStats(); renderProducts(); renderHistory(); }
 
@@ -387,7 +392,7 @@ function renderStats() {
   const out = products.filter(p => p.stock <= 0 && !p.fabDemanda).length;
   const units = products.reduce((s, p) => s + (p.stock||0), 0);
   const boxes = Math.floor(units / 16);
-  const val = products.reduce((s, p) => s + ((p.stock||0) * (p.precio||0)), 0);
+  const val = products.reduce((s, p) => s + ((p.stock||0) * getPrecio(p)), 0);
   document.getElementById('stats').innerHTML = `
     <div class="stat-card"><div class="stat-label"><span class="stat-dot dot-blue"></span>Total</div><div class="stat-val">${total}</div><div class="stat-sub">${units.toLocaleString('es-PE')} und · ${boxes.toLocaleString('es-PE')} cajas</div></div>
     <div class="stat-card"><div class="stat-label"><span class="stat-dot dot-green"></span>En Stock</div><div class="stat-val green">${inStock}</div><div class="stat-sub">Disponibles</div></div>
@@ -420,11 +425,11 @@ function renderProducts() {
       <div class="p-body">
         <div class="p-name">${esc(p.nombre)}</div>
         <div class="p-meta">
-          <div class="p-price">S/${(p.precio||0).toLocaleString('es-PE')}</div>
+          <div class="p-price">S/${getPrecio(p).toLocaleString('es-PE')}</div>
           <div style="text-align:right">
             <div class="p-stock-label">${p.fabDemanda?'Se fabrica':'Stock'}</div>
             <div class="p-stock-num ${nc}">${p.fabDemanda?'A pedido':p.stock||0}</div>
-            ${!p.fabDemanda && (p.stock||0) > 0 ? `<div style="font-size:10px;color:var(--t3);margin-top:1px">${Math.floor((p.stock||0)/16)} cajas + ${(p.stock||0)%16}</div>` : ''}
+            ${!p.fabDemanda && (p.stock||0) > 0 ? `<div style="font-size:10px;color:#fff;font-weight:700;margin-top:1px">${Math.floor((p.stock||0)/16)} cajas + ${(p.stock||0)%16}</div>` : ''}
           </div>
         </div>
         <div class="p-bar"><div class="p-bar-fill ${brc}" style="width:${bw}%"></div></div>
