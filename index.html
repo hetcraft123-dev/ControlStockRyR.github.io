@@ -148,6 +148,7 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--t);min-he
   </div>
   <div class="hdr-r">
     <button class="btn btn-s" onclick="refreshData()">🔄 Sincronizar</button>
+    <button class="btn btn-gold" id="btnRecuento" onclick="recuentoFisico()">📋 Recuento Físico</button>
     <button class="btn btn-gold" onclick="openMove('in')">📥 <span class="hl">Entrada</span></button>
     <button class="btn btn-red" onclick="openMove('out')">📤 <span class="hl">Salida</span></button>
   </div>
@@ -390,6 +391,12 @@ function getPrecio(p) {
   return p.precio || 0;
 }
 
+function getUndPorCaja(nombre) {
+  const upper = (nombre || '').toUpperCase();
+  if (upper.indexOf('15509') >= 0) return 28;
+  return 16;
+}
+
 // ═══ RENDER ═══
 function renderAll() { renderStats(); renderProducts(); renderHistory(); }
 
@@ -399,7 +406,7 @@ function renderStats() {
   const low = products.filter(p => p.stock > 0 && p.stock <= p.min && !p.fabDemanda).length;
   const out = products.filter(p => p.stock <= 0 && !p.fabDemanda).length;
   const units = products.reduce((s, p) => s + (p.stock||0), 0);
-  const boxes = Math.floor(units / 16);
+  const boxes = products.reduce((s, p) => s + Math.floor((p.stock||0) / getUndPorCaja(p.nombre)), 0);
   const val = products.reduce((s, p) => s + ((p.stock||0) * getPrecio(p)), 0);
   document.getElementById('stats').innerHTML = `
     <div class="stat-card"><div class="stat-label"><span class="stat-dot dot-blue"></span>Total</div><div class="stat-val">${total}</div><div class="stat-sub">${units.toLocaleString('es-PE')} und · ${boxes.toLocaleString('es-PE')} cajas</div></div>
@@ -440,7 +447,7 @@ function renderProducts() {
             ${hidden
               ? '<div class="p-stock-num" style="color:var(--t3)">• • •</div>'
               : `<div class="p-stock-num ${nc}">${p.fabDemanda?'A pedido':p.stock||0}</div>
-                 ${!p.fabDemanda && (p.stock||0) > 0 ? `<div style="font-size:10px;color:#fff;font-weight:700;margin-top:1px">${Math.floor((p.stock||0)/16)} cajas + ${(p.stock||0)%16}</div>` : ''}`
+                 ${!p.fabDemanda && (p.stock||0) > 0 ? `<div style="font-size:10px;color:#fff;font-weight:700;margin-top:1px">${Math.floor((p.stock||0)/getUndPorCaja(p.nombre))} cajas + ${(p.stock||0)%getUndPorCaja(p.nombre)}</div>` : ''}`
             }
           </div>
         </div>
@@ -490,7 +497,7 @@ function openMove(type) {
   showModal('moveModal');
 }
 function openMoveFor(id,type) { openMove(type); document.getElementById('moveProd').value=id; updateMoveCurr(); }
-function updateMoveCurr() { const p=products.find(x=>x.id==document.getElementById('moveProd').value); const s=p?p.stock:0; document.getElementById('moveCurr').value=s>0?`${s} und (${Math.floor(s/16)} cajas + ${s%16})`:s; }
+function updateMoveCurr() { const p=products.find(x=>x.id==document.getElementById('moveProd').value); const s=p?p.stock:0; const c=p?getUndPorCaja(p.nombre):16; document.getElementById('moveCurr').value=s>0?`${s} und (${Math.floor(s/c)} cajas + ${s%c})`:s; }
 
 async function execMove() {
   const id=parseInt(document.getElementById('moveProd').value);
@@ -530,6 +537,45 @@ async function execAdjust() {
     await refreshData();
   } catch(e) { toast('Error: '+e.message,true); }
   disBtn(false);
+}
+
+// ═══ ACTUALIZACIÓN MASIVA (recuento físico) ═══
+async function recuentoFisico() {
+  const updates = {
+    'WP-15509 CARAMELO': 112,
+    'WP-15509 BLANCO MATRIX': 70,
+    'WP-15509 HAYA': 210,
+    'WP-17020 CARAMELO': 304,
+    'WP-17020 BLANCO MATRIX': 230,
+    'WP-17020 ROVERE': 112,
+    'WP-16015 CARAMELO': 87,
+    'WP-16015 NEGRO MADERADO': 96,
+    'WP-16015 HAYA': 118,
+    'WP-16015 ROVERE': 32,
+    'WP-20515 CARAMELO': 0,
+    'WP-20515 ROVERE': 0,
+  };
+
+  if (!confirm('¿Aplicar recuento físico? Se actualizarán ' + Object.keys(updates).length + ' productos en Google Sheets.')) return;
+
+  toast('Aplicando recuento físico...');
+  let ok = 0, fail = 0;
+
+  for (const [nombre, newStock] of Object.entries(updates)) {
+    const p = products.find(x => x.nombre.toUpperCase() === nombre.toUpperCase());
+    if (!p) { console.warn('No encontrado:', nombre); fail++; continue; }
+    try {
+      await apiPost({ action: 'adjustStock', fila: p.fila, newStock, note: 'Recuento físico', productName: p.nombre });
+      ok++;
+    } catch (e) { console.error(nombre, e); fail++; }
+  }
+
+  toast(`✓ Recuento aplicado: ${ok} actualizados${fail ? ', ' + fail + ' fallidos' : ''}`);
+  await refreshData();
+
+  // Auto-remove this button after use
+  const btn = document.getElementById('btnRecuento');
+  if (btn) btn.style.display = 'none';
 }
 
 // ═══ CONFIG ═══
